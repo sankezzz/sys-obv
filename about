@@ -1,0 +1,13 @@
+# Syscall-level agent observability
+This is the most original idea of the set. Use eBPF (bcc or bpftrace) or ptrace to trace what the agent's sandboxed process does:
+
+files touched, network connections, processes spawned
+Build a timeline UI: "the agent ran pip install, which opened 14 connections and wrote 300 files"
+Add a policy engine that kills the sandbox on a violation, such as touching ~/.ssh or hitting an unlisted domain
+
+
+what i can do in this is 
+1. make a deepagent that can access a sandbox - which is a docker container that i made 
+2. run any kinds of commands it has full access -- make it go out of the sandbox 
+3. have eBPF or bpf-trace running to trace the actions 
+4. then have policies inplace so that it does not go out of teh sandbox 
