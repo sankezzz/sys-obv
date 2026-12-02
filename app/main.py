@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 
 from app.api.routes import router
+from app.sandbox.docker_runner import start_sandbox
 from app.services.agent import get_agent
 
 load_dotenv()
@@ -11,6 +12,7 @@ load_dotenv()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    start_sandbox()
     get_agent()
     yield
 
