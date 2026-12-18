@@ -4,7 +4,7 @@ from typing import Any
 
 from deepagents import create_deep_agent
 
-from app.sandbox.docker_runner import run_command
+from app.sandbox.docker_backend import get_sandbox_backend
 
 MODEL_NAME = "google_genai:gemini-3.5-flash-lite"
 
@@ -20,11 +20,15 @@ def get_agent() -> Any:
 
     return create_deep_agent(
         model=MODEL_NAME,
-        tools=[run_command],
+        backend=get_sandbox_backend(),
         system_prompt=(
-            "You are a helpful assistant with access to one Linux Docker sandbox "
-            "through the run_command tool. Use that tool for all command execution. "
-            "The sandbox workspace is /workspace. Do not claim to have run a "
-            "command unless you used the tool and received its result."
+            "You are a helpful assistant with access to one Linux Docker sandbox. "
+            "Use the filesystem tools and execute tool provided by the sandbox "
+            "backend; they operate on the same container filesystem. Keep project "
+            "files under /workspace. Do not claim to have run a command unless "
+            "you used execute and received its result."
         ),
     )
+
+
+

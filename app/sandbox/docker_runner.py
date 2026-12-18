@@ -1,11 +1,9 @@
 import subprocess
 
-from langchain_core.tools import tool
 
 CONTAINER_NAME = "sys-obv-agent-sandbox"
 IMAGE = "python:3.12-slim"
-COMMAND_TIMEOUT_SECONDS = 30
-DOCKER_EXEC_TIMEOUT_SECONDS = COMMAND_TIMEOUT_SECONDS + 10
+
 OUTPUT_LIMIT = 20_000
 
 
@@ -79,29 +77,3 @@ def start_sandbox() -> None:
     )
 
 
-@tool
-def run_command(command: str) -> str:
-    """Run a shell command inside the isolated Linux Docker sandbox.
-
-    The command can freely modify files under /workspace and install software
-    inside the container. It cannot access the host project through a mount.
-    Commands are terminated after 30 seconds.
-    """
-    result = _docker(
-        "exec",
-        CONTAINER_NAME,
-        "timeout",
-        "--signal=TERM",
-        f"{COMMAND_TIMEOUT_SECONDS}s",
-        "sh",
-        "-lc",
-        command,
-        timeout=DOCKER_EXEC_TIMEOUT_SECONDS,
-        allow_nonzero=True,
-    )
-    output = result.stdout + result.stderr
-    if len(output) > OUTPUT_LIMIT:
-        output = output[:OUTPUT_LIMIT] + "\n[output truncated]"
-    if not output:
-        output = "Command completed with no output."
-    return f"Exit code: {result.returncode}\n{output}"

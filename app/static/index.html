@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sys-Obv | Agent Console</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #000;
+      --panel: #050505;
+      --panel-raised: #090909;
+      --line: #292929;
+      --line-soft: #181818;
+      --text: #e7e7e7;
+      --muted: #858585;
+      --green: #65e572;
+      --red: #ff6565;
+      --cyan: #70d6ff;
+      --amber: #f3c969;
+      --font: "Cascadia Mono", "Cascadia Code", Consolas, "SFMono-Regular", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { width: 100%; height: 100%; margin: 0; }
+
+    body {
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      letter-spacing: .01em;
+    }
+
+    button, textarea { font: inherit; }
+
+    .app { height: 100dvh; display: grid; grid-template-rows: 42px minmax(0, 1fr); }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--line);
+      background: #030303;
+    }
+
+    .brand, .top-status, .panel-heading, .run-meta { display: flex; align-items: center; }
+    .brand { gap: 12px; min-width: 0; }
+    .brand-name { color: var(--text); font-weight: 700; letter-spacing: .08em; }
+    .brand-divider { color: #494949; }
+    .brand-context { color: var(--muted); }
+    .top-status { gap: 8px; color: var(--muted); font-size: 11px; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px #65e57266; }
+
+    .main {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(340px, 42%) minmax(0, 58%);
+    }
+
+    .left-column, .right-column { min-width: 0; min-height: 0; }
+    .left-column { display: grid; grid-template-rows: minmax(220px, 38%) minmax(0, 62%); border-right: 1px solid var(--line); }
+    .prompt-panel, .workspace-panel, .activity-panel { min-width: 0; min-height: 0; background: var(--bg); }
+    .prompt-panel { display: grid; grid-template-rows: 42px minmax(0, 1fr) 50px; border-bottom: 1px solid var(--line); }
+    .panel-heading { justify-content: space-between; min-height: 42px; padding: 0 14px; border-bottom: 1px solid var(--line-soft); color: var(--muted); font-size: 11px; letter-spacing: .09em; }
+    .panel-title { color: #c8c8c8; }
+    .subtle { color: #666; font-size: 10px; letter-spacing: .04em; }
+
+    .prompt-input {
+      width: 100%; height: 100%; min-height: 0; resize: none; border: 0; outline: 0;
+      padding: 16px; background: var(--bg); color: var(--text); line-height: 1.65;
+      caret-color: var(--green); font-size: 13px;
+    }
+    .prompt-input::placeholder { color: #555; }
+
+    .prompt-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px; border-top: 1px solid var(--line-soft); }
+    .keyhint { color: #666; font-size: 10px; }
+    .run-button, .small-button {
+      border: 1px solid #3b8e45; background: #071109; color: var(--green); cursor: pointer;
+      letter-spacing: .08em; font-size: 11px; font-weight: 700;
+    }
+    .run-button { min-width: 124px; padding: 9px 14px; }
+    .run-button:hover:not(:disabled), .small-button:hover { background: #0d1c0f; border-color: var(--green); }
+    .run-button:disabled { cursor: wait; opacity: .6; }
+    .small-button { padding: 5px 9px; font-size: 10px; }
+
+    .workspace-panel { display: grid; grid-template-rows: 42px minmax(0, 1fr); }
+    .workspace-body { min-height: 0; display: grid; grid-template-columns: minmax(150px, 42%) minmax(0, 58%); }
+    .file-tree-wrap { min-width: 0; min-height: 0; overflow: auto; border-right: 1px solid var(--line-soft); padding: 8px 0; }
+    .file-tree { list-style: none; padding: 0; margin: 0; }
+    .file-row {
+      display: flex; align-items: center; gap: 7px; width: 100%; min-height: 26px; padding: 4px 10px;
+      overflow: hidden; border: 0; background: transparent; color: #bdbdbd; text-align: left; cursor: pointer;
+      white-space: nowrap; text-overflow: ellipsis; font-size: 11px;
+    }
+    .file-row:hover, .file-row.selected { background: #111; color: var(--text); }
+    .file-row.directory { color: var(--cyan); }
+    .file-marker { flex: 0 0 10px; color: #666; }
+    .file-row.directory .file-marker { color: var(--cyan); }
+    .file-name { overflow: hidden; text-overflow: ellipsis; }
+    .empty-tree { padding: 12px; color: #666; font-size: 11px; line-height: 1.6; }
+
+    .preview { min-width: 0; min-height: 0; display: grid; grid-template-rows: 32px minmax(0, 1fr); }
+    .preview-header { padding: 8px 10px; overflow: hidden; border-bottom: 1px solid var(--line-soft); color: var(--muted); font-size: 10px; white-space: nowrap; text-overflow: ellipsis; }
+    .preview-content { margin: 0; padding: 10px; overflow: auto; color: #c6c6c6; font-size: 11px; line-height: 1.55; white-space: pre; tab-size: 4; }
+    .preview-placeholder { color: #626262; white-space: normal; }
+
+    .right-column { display: grid; grid-template-rows: 42px 32px minmax(0, 1fr); }
+
+    .run-meta { gap: 9px; padding: 0 14px; border-bottom: 1px solid var(--line-soft); color: var(--muted); font-size: 10px; }
+    .run-state { color: var(--muted); }
+    .run-state.running { color: var(--amber); }
+    .run-state.passed { color: var(--green); }
+    .run-state.failed { color: var(--red); }
+    .event-list { min-height: 0; overflow: auto; padding: 12px 16px 24px; background: #000; }
+    .event-empty { display: grid; place-items: center; height: 100%; color: #4d4d4d; text-align: center; line-height: 1.8; }
+    .event { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 10px; padding: 7px 0; border-bottom: 1px solid #111; line-height: 1.5; }
+    .event-label { color: var(--muted); font-size: 10px; letter-spacing: .04em; }
+    .event-label.pass { color: var(--green); }
+    .event-label.error { color: var(--red); }
+    .event-label.call { color: var(--cyan); }
+    .event-label.info { color: var(--amber); }
+    .event-body { min-width: 0; color: #d2d2d2; overflow-wrap: anywhere; }
+    .event-detail { margin: 5px 0 2px; padding: 8px 10px; overflow: auto; border-left: 1px solid #343434; background: #050505; color: #aaa; font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .event-command { color: var(--cyan); }
+    .final-answer { margin: 10px 0; padding: 11px 12px; border: 1px solid #1b4b24; background: #030804; color: #d8f4dc; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+    @media (max-width: 850px) {
+      body { overflow: auto; }
+      .app { min-height: 100dvh; height: auto; grid-template-rows: 42px auto; }
+      .main { grid-template-columns: 1fr; }
+      .left-column { min-height: 620px; border-right: 0; border-bottom: 1px solid var(--line); grid-template-rows: 300px 320px; }
+      .right-column { min-height: 420px; }
+      .brand-context { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-name">SYS-OBV</span>
+        <span class="brand-divider">/</span>
+        <span class="brand-context">LOCAL AGENT CONSOLE</span>
+      </div>
+      <div class="top-status"><span class="status-dot"></span><span>DOCKER SANDBOX</span></div>
+    </header>
+
+    <main class="main">
+      <section class="left-column" aria-label="Agent input and workspace">
+        <section class="prompt-panel">
+          <div class="panel-heading"><span class="panel-title">OBJECTIVE</span><span class="subtle">PROMPT THE AGENT</span></div>
+          <textarea id="prompt" class="prompt-input" spellcheck="false" placeholder="Describe what you want the agent to do in the sandbox..."></textarea>
+          <div class="prompt-actions">
+            <span class="keyhint">CTRL + ENTER TO RUN</span>
+            <button id="run-button" class="run-button" type="button">RUN TASK</button>
+          </div>
+        </section>
+
+        <section class="workspace-panel">
+          <div class="panel-heading">
+            <span class="panel-title">WORKSPACE <span class="subtle">/workspace</span></span>
+            <button id="refresh-files" class="small-button" type="button">REFRESH</button>
+          </div>
+          <div class="workspace-body">
+            <div class="file-tree-wrap"><ul id="file-tree" class="file-tree"></ul></div>
+            <section class="preview" aria-label="File preview">
+              <div id="preview-header" class="preview-header">NO FILE SELECTED</div>
+              <pre id="preview-content" class="preview-content"><span class="preview-placeholder">Select a file to preview its contents.</span></pre>
+            </section>
+          </div>
+        </section>
+      </section>
+
+      <section class="right-column activity-panel" aria-label="Live agent activity">
+        <div class="panel-heading"><span class="panel-title">RUN OUTPUT</span><span class="subtle">LIVE TOOL EVENTS</span></div>
+        <div class="run-meta"><span id="run-state" class="run-state">IDLE</span><span id="run-description">Waiting for an objective.</span></div>
+        <div id="event-list" class="event-list" aria-live="polite">
+          <div class="event-empty">Agent activity will appear here.<br>Tool calls and command output are shown as they happen.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const promptInput = document.getElementById("prompt");
+    const runButton = document.getElementById("run-button");
+    const eventList = document.getElementById("event-list");
+    const runState = document.getElementById("run-state");
+    const runDescription = document.getElementById("run-description");
+    const fileTree = document.getElementById("file-tree");
+    const previewHeader = document.getElementById("preview-header");
+    const previewContent = document.getElementById("preview-content");
+    let selectedFile = null;
+
+    function addEvent(label, message, tone = "", detail = "") {
+      const empty = eventList.querySelector(".event-empty");
+      if (empty) empty.remove();
+      const row = document.createElement("div");
+      row.className = "event";
+      const labelNode = document.createElement("div");
+      labelNode.className = `event-label ${tone}`;
+      labelNode.textContent = label;
+      const body = document.createElement("div");
+      body.className = "event-body";
+      body.textContent = message;
+      if (detail) {
+        const pre = document.createElement("pre");
+        pre.className = "event-detail";
+        pre.textContent = detail;
+        body.appendChild(pre);
+      }
+      row.append(labelNode, body);
+      eventList.appendChild(row);
+      eventList.scrollTop = eventList.scrollHeight;
+    }
+
+    function addFinal(text) {
+      const box = document.createElement("div");
+      box.className = "final-answer";
+      box.textContent = text;
+      eventList.appendChild(box);
+      eventList.scrollTop = eventList.scrollHeight;
+    }
+
+    function eventDetail(input) {
+      if (typeof input === "string") return input;
+      if (!input || typeof input !== "object") return String(input ?? "");
+      if (input.command) return input.command;
+      if (input.file_path) return `${input.file_path}\n${input.content ?? ""}`;
+      return JSON.stringify(input, null, 2);
+    }
+
+    async function readSse(response) {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      while (true) {
+        const { value, done } = await reader.read();
+        buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+        let boundary;
+        while ((boundary = buffer.indexOf("\n\n")) !== -1) {
+          const block = buffer.slice(0, boundary);
+          buffer = buffer.slice(boundary + 2);
+          let eventName = "message";
+          let data = "";
+          for (const line of block.split("\n")) {
+            if (line.startsWith("event: ")) eventName = line.slice(7).trim();
+            if (line.startsWith("data: ")) data += line.slice(6);
+          }
+          if (data) handleEvent(eventName, JSON.parse(data));
+        }
+        if (done) break;
+      }
+    }
+
+    function handleEvent(name, data) {
+      if (name === "run_started") {
+        runState.textContent = "RUNNING";
+        runState.className = "run-state running";
+        runDescription.textContent = "Agent is working in the container.";
+        addEvent("STARTED", data.status || "Run started.", "info");
+      } else if (name === "tool_started") {
+        const tool = String(data.tool || "tool").toUpperCase();
+        addEvent(`CALL · ${tool}`, "Tool started", "call", eventDetail(data.input));
+      } else if (name === "tool_finished") {
+        const tool = String(data.tool || "tool").toUpperCase();
+        addEvent(`RESULT · ${tool}`, "Tool returned", "pass", data.output || "No output.");
+        if (tool === "WRITE_FILE" || tool === "EXECUTE") refreshWorkspace();
+      } else if (name === "assistant_message") {
+        addEvent("AGENT", "Task update", "info");
+        addFinal(data.text || "");
+        refreshWorkspace();
+      } else if (name === "run_finished") {
+        runState.textContent = "PASSED";
+        runState.className = "run-state passed";
+        runDescription.textContent = "Run completed.";
+        addEvent("PASSED", "Agent run completed.", "pass");
+        refreshWorkspace();
+      } else if (name === "run_failed") {
+        runState.textContent = "FAILED";
+        runState.className = "run-state failed";
+        runDescription.textContent = data.message || "Run failed.";
+        addEvent("FAILED", data.message || "Run failed.", "error");
+      }
+    }
+
+    async function runTask() {
+      const message = promptInput.value.trim();
+      if (runButton.disabled) return;
+      if (!message) {
+        runDescription.textContent = "Enter an objective before starting a run.";
+        promptInput.focus();
+        return;
+      }
+
+      eventList.replaceChildren();
+      addEvent("OBJECTIVE", "Task submitted", "info", message);
+      runButton.disabled = true;
+      runButton.textContent = "RUNNING...";
+      runState.textContent = "CONNECTING";
+      runState.className = "run-state running";
+      runDescription.textContent = "Sending request to /chat/stream...";
+      try {
+        const response = await fetch("/chat/stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message }),
+        });
+        if (!response.ok || !response.body) {
+          const errorText = await response.text();
+          throw new Error(`HTTP ${response.status}: ${errorText || response.statusText}`);
+        }
+        runDescription.textContent = "Connected. Waiting for agent events...";
+        await readSse(response);
+        if (runState.textContent === "CONNECTING") {
+          runState.textContent = "FINISHED";
+          runState.className = "run-state passed";
+          runDescription.textContent = "Stream closed.";
+        }
+      } catch (error) {
+        runState.textContent = "FAILED";
+        runState.className = "run-state failed";
+        runDescription.textContent = "Could not complete the request.";
+        addEvent("FAILED", error.message || "Request failed.", "error");
+      } finally {
+        runButton.disabled = false;
+        runButton.textContent = "RUN TASK";
+      }
+    }
+
+    function buildTree(entries) {
+      const root = { name: "/workspace", path: "/workspace", type: "directory", children: new Map() };
+      for (const entry of entries) {
+        const relative = entry.path.replace(/^\/workspace\/?/, "");
+        if (!relative) continue;
+        const parts = relative.split("/").filter(Boolean);
+        let current = root;
+        let currentPath = "/workspace";
+        parts.forEach((part, index) => {
+          currentPath += `/${part}`;
+          let child = current.children.get(part);
+          if (!child) {
+            const isDirectory = index < parts.length - 1 || entry.type === "directory";
+            child = { name: part, path: currentPath, type: isDirectory ? "directory" : "file", size: entry.size || 0, children: new Map() };
+            current.children.set(part, child);
+          }
+          current = child;
+        });
+      }
+      return root;
+    }
+
+    function renderNode(node, parent, depth = 0) {
+      const children = [...node.children.values()].sort((a, b) => {
+        if (a.type !== b.type) return a.type === "directory" ? -1 : 1;
+        return a.name.localeCompare(b.name);
+      });
+      for (const child of children) {
+        const li = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `file-row ${child.type}`;
+        button.style.paddingLeft = `${10 + depth * 13}px`;
+        const marker = document.createElement("span");
+        marker.className = "file-marker";
+        marker.textContent = child.type === "directory" ? "+" : "-";
+        const name = document.createElement("span");
+        name.className = "file-name";
+        name.textContent = child.name;
+        button.append(marker, name);
+        li.appendChild(button);
+        parent.appendChild(li);
+        if (child.type === "directory") {
+          const nested = document.createElement("ul");
+          nested.className = "file-tree";
+          li.appendChild(nested);
+          button.addEventListener("click", () => {
+            const hidden = nested.hidden;
+            nested.hidden = !hidden;
+            marker.textContent = hidden ? "-" : "+";
+          });
+          renderNode(child, nested, depth + 1);
+        } else {
+          button.addEventListener("click", () => openFile(child, button));
+        }
+      }
+    }
+
+    async function refreshWorkspace() {
+      try {
+        const response = await fetch("/api/workspace", { cache: "no-store" });
+        if (!response.ok) throw new Error("Workspace listing failed.");
+        const data = await response.json();
+        fileTree.replaceChildren();
+        const tree = buildTree(data.entries || []);
+        renderNode(tree, fileTree);
+        if (!fileTree.children.length) {
+          const empty = document.createElement("li");
+          empty.className = "empty-tree";
+          empty.textContent = "Workspace is empty.";
+          fileTree.appendChild(empty);
+        }
+        if (selectedFile) {
+          const remains = (data.entries || []).some((entry) => entry.path === selectedFile);
+          if (!remains) {
+            selectedFile = null;
+            previewHeader.textContent = "NO FILE SELECTED";
+            previewContent.textContent = "Select a file to preview its contents.";
+          }
+        }
+      } catch (error) {
+        fileTree.replaceChildren();
+        const row = document.createElement("li");
+        row.className = "empty-tree";
+        row.textContent = "Workspace unavailable. Check that Docker is running.";
+        fileTree.appendChild(row);
+      }
+    }
+
+    async function openFile(file, button) {
+      selectedFile = file.path;
+      document.querySelectorAll(".file-row.selected").forEach((node) => node.classList.remove("selected"));
+      button.classList.add("selected");
+      previewHeader.textContent = file.path;
+      previewContent.textContent = "Loading file...";
+      try {
+        const response = await fetch(`/api/workspace/file?path=${encodeURIComponent(file.path)}`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Could not preview file.");
+        previewContent.textContent = data.content;
+      } catch (error) {
+        previewContent.textContent = error.message;
+      }
+    }
+
+    runButton.addEventListener("click", runTask);
+    promptInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        runTask();
+      }
+    });
+    document.getElementById("refresh-files").addEventListener("click", refreshWorkspace);
+    refreshWorkspace();
+  </script>
+</body>
+</html>
